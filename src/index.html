@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://api.rainviewer.com; img-src 'self' data: https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.rainviewer.com; frame-src https://embed.windy.com https://www.openstreetmap.org; style-src 'self' 'unsafe-inline'; script-src 'self'; media-src 'self' file: blob: data:">
+  <title>Dự báo thời tiết</title>
+  <link rel="icon" href="../assets/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="renderer.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Dự báo thời tiết"><span class="brand-icon">☀</span><span>Dự báo<span class="brand-light"> thời tiết</span></span></a>
+      <nav class="navigation" aria-label="Điều hướng">
+        <button class="nav-link active" data-panel="weather"><span>◉</span><span data-i18n="navWeather">Thời tiết</span></button>
+        <button class="nav-link" data-panel="map"><span>⌖</span><span data-i18n="navMap">Bản đồ radar</span></button>
+        <button class="nav-link" data-panel="music"><span>♫</span><span data-i18n="navMusic">Âm nhạc</span></button>
+        <button class="nav-link" data-panel="history"><span>▥</span><span data-i18n="navHistory">Lịch sử</span></button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-label" data-i18n="savedPlaces">ĐỊA ĐIỂM ĐÃ LƯU</div>
+        <div id="savedLocations" class="saved-locations"></div>
+        <button id="addLocationButton" class="add-place">＋ <span data-i18n="addPlace">Thêm địa điểm</span></button>
+        <div class="privacy-note"><span class="privacy-dot"></span><span data-i18n="privacy">Dữ liệu lưu trên thiết bị của bạn</span></div>
+      </div>
+      <button class="profile-button" data-panel="settings"><span class="profile-avatar">☼</span><span><strong data-i18n="settings">Cài đặt</strong><small>Open-Meteo · miễn phí</small></span><span class="profile-more">···</span></button>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input id="locationSearch" type="search" autocomplete="off" placeholder="Tìm thành phố, quốc gia..." aria-label="Tìm địa điểm">
+          <kbd>Enter</kbd>
+          <div id="searchResults" class="search-results hidden"></div>
+        </div>
+        <div class="topbar-actions">
+          <span id="connectionStatus" class="connection-status"><i></i><span>Đang kết nối</span></span>
+          <button id="refreshButton" class="icon-button" title="Làm mới">↻</button>
+          <button id="unitToggle" class="unit-toggle" title="Đổi đơn vị">°C</button>
+          <button id="themeToggle" class="icon-button" title="Đổi giao diện">☾</button>
+        </div>
+      </header>
+
+      <div id="toast" class="toast hidden" role="status"></div>
+      <div id="updateBanner" class="update-banner hidden"></div>
+      <div id="offlineBanner" class="offline-banner hidden">Bạn đang ngoại tuyến — đang hiển thị dữ liệu đã lưu.</div>
+      <div id="loadingState" class="loading-state hidden">Đang tải dự báo thời tiết…</div>
+      <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+      <section id="panel-weather" class="panel active">
+        <div class="dashboard-heading">
+          <div><p class="eyebrow" data-i18n="todayOverview">TỔNG QUAN HÔM NAY</p><h1 id="currentCity">Đang tải…</h1><p id="currentDate" class="muted"></p></div>
+          <div class="heading-actions"><button id="favoriteButton" class="favorite-button" title="Đánh dấu yêu thích">☆</button><button id="googleMapsButton" class="secondary-button">↗ <span data-i18n="openMaps">Mở Google Maps</span></button><button id="compactButton" class="secondary-button">▣ <span data-i18n="compact">Gọn</span></button></div>
+        </div>
+
+        <div class="hero-card">
+          <div class="hero-weather"><div id="weatherIcon" class="weather-icon">🌤️</div><div><div class="current-temperature"><span id="currentTemperature">--°</span><small id="weatherDescription">Đang cập nhật</small></div><div class="feels-like"><span data-i18n="feelsLike">Cảm giác như</span> <strong id="feelsLike">--°</strong></div></div></div>
+          <div class="hero-meta"><span id="currentLocalTime">--:--</span><span class="meta-divider"></span><span id="todayHighLow">Cao --° · Thấp --°</span></div>
+          <div class="hero-detail-grid">
+            <div class="hero-detail"><span class="detail-icon">◉</span><span><small data-i18n="humidity">Độ ẩm</small><strong id="humidity">--%</strong></span></div>
+            <div class="hero-detail"><span class="detail-icon">〰</span><span><small data-i18n="wind">Gió</small><strong id="windSpeed">-- km/h</strong></span></div>
+            <div class="hero-detail"><span class="detail-icon">☂</span><span><small data-i18n="rainChance">Khả năng mưa</small><strong id="rainChance">--%</strong></span></div>
+            <div class="hero-detail"><span class="detail-icon">☀</span><span><small>UV</small><strong id="uvIndex">--</strong></span></div>
+          </div>
+        </div>
+
+        <div class="section-heading"><div><h2 data-i18n="hourlyForecast">Dự báo theo giờ</h2><p data-i18n="nextHours">Thời tiết trong 24 giờ tới</p></div><button class="text-button" data-panel-link="history" data-i18n="viewHistory">Xem lịch sử →</button></div>
+        <div id="hourlyForecast" class="hourly-strip"></div>
+        <div class="section-heading forecast-heading"><div><h2 data-i18n="twoWeekForecast">Dự báo 14 ngày</h2><p data-i18n="twoWeekSub">Nhiệt độ, mưa và hướng gió</p></div><div class="chart-legend"><span><i class="legend-dot temp-dot"></i><span data-i18n="temperature">Nhiệt độ</span></span><span><i class="legend-dot rain-dot"></i><span data-i18n="rain">Lượng mưa</span></span></div></div>
+        <div class="forecast-card"><div id="temperatureChart" class="temperature-chart"></div><div id="dailyForecast" class="daily-forecast"></div></div>
+
+        <div class="section-heading"><div><h2 data-i18n="airQuality">Chất lượng không khí</h2><p data-i18n="airQualitySub">Dữ liệu AQI và các chất ô nhiễm</p></div><span id="aqiBadge" class="aqi-badge">AQI --</span></div>
+        <div class="air-grid">
+          <div class="air-card"><small>AQI (US)</small><strong id="aqiValue">--</strong><span id="aqiLabel">Đang tải</span><div class="aqi-track"><i id="aqiTrack"></i></div></div>
+          <div class="air-card"><small>PM2.5</small><strong id="pm25">-- <em>μg/m³</em></strong><span data-i18n="fineParticles">Bụi mịn</span></div>
+          <div class="air-card"><small>PM10</small><strong id="pm10">-- <em>μg/m³</em></strong><span data-i18n="coarseParticles">Bụi thô</span></div>
+          <div class="air-card"><small>CO</small><strong id="carbonMonoxide">-- <em>μg/m³</em></strong><span data-i18n="carbonMonoxide">Carbon monoxide</span></div>
+          <div class="air-card"><small>O₃</small><strong id="ozone">-- <em>μg/m³</em></strong><span data-i18n="ozone">Ozone</span></div>
+        </div>
+        <div id="weatherAlert" class="weather-alert hidden"></div>
+      </section>
+
+      <section id="panel-map" class="panel">
+        <div class="dashboard-heading"><div><p class="eyebrow" data-i18n="liveMap">BẢN ĐỒ TRỰC TUYẾN</p><h1 data-i18n="radarTitle">Bản đồ thời tiết</h1><p class="muted" data-i18n="radarSub">Radar mưa và các lớp thời tiết tương tác</p></div></div>
+        <div class="map-toolbar"><span data-i18n="mapLayer">Lớp bản đồ</span><div id="mapLayers" class="layer-buttons"><button class="active" data-layer="rain" data-i18n="mapRain">Mưa</button><button data-layer="wind" data-i18n="mapWind">Gió</button><button data-layer="clouds" data-i18n="mapClouds">Mây</button><button data-layer="temp" data-i18n="mapTemp">Nhiệt độ</button></div><button id="openMapButton" class="secondary-button">↗ <span data-i18n="openMaps">Mở Google Maps</span></button></div>
+        <div class="map-frame-wrap"><iframe id="weatherMap" title="Bản đồ thời tiết tương tác" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe><div class="map-attribution">Bản đồ bởi Windy · OpenStreetMap</div></div>
+        <p class="map-note" data-i18n="mapNote">Bản đồ cần kết nối Internet. Vị trí chỉ được dùng để hiển thị thời tiết và bản đồ, không gửi tới máy chủ ứng dụng.</p>
+      </section>
+
+      <section id="panel-music" class="panel">
+        <div class="dashboard-heading"><div><p class="eyebrow" data-i18n="personalAudio">TRÌNH PHÁT CỦA BẠN</p><h1 data-i18n="musicTitle">Âm nhạc</h1><p class="muted" data-i18n="musicSub">Phát nhạc trực tiếp từ thiết bị</p></div><button id="chooseMusicButton" class="primary-button">＋ <span data-i18n="chooseMusic">Chọn MP3 / WAV</span></button></div>
+        <div class="music-card">
+          <div class="music-art">♫</div><div class="music-now"><small data-i18n="nowPlaying">ĐANG PHÁT</small><strong id="trackTitle">Chưa chọn bài hát</strong><span id="trackArtist">Thêm tệp nhạc từ máy tính của bạn</span></div>
+          <div class="player-controls"><button id="shuffleButton" class="icon-button" title="Phát ngẫu nhiên">⤨</button><button id="previousTrack" class="icon-button" title="Bài trước">|◀</button><button id="playPauseButton" class="play-button" title="Phát">▶</button><button id="nextTrack" class="icon-button" title="Bài tiếp">▶|</button><button id="repeatButton" class="icon-button" title="Lặp lại">↻</button></div>
+          <div class="volume-control"><span>◖</span><input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="0.72"><span>◗</span></div>
+          <div class="audio-progress"><span id="audioCurrentTime">0:00</span><input id="audioProgress" type="range" min="0" max="100" value="0"><span id="audioDuration">0:00</span></div>
+        </div>
+        <audio id="audioPlayer" preload="metadata"></audio>
+        <div class="section-heading playlist-heading"><div><h2 data-i18n="playlist">Danh sách phát</h2><p id="playlistCount">0 bài hát</p></div><button id="clearPlaylistButton" class="text-button" data-i18n="clearPlaylist">Xóa danh sách</button></div>
+        <div id="playlist" class="playlist"></div>
+        <div class="music-weather-note"><span>☁</span><p><strong data-i18n="weatherMusic">Nhạc theo thời tiết</strong><br><span id="musicSuggestion">Đang chọn nhạc phù hợp với thời tiết hiện tại.</span></p><button id="weatherMusicButton" class="secondary-button" data-i18n="playSuggestion">Phát gợi ý</button></div>
+        <p class="map-note" data-i18n="localMusicPrivacy">Nhạc được phát trực tiếp từ các tệp bạn chọn; ứng dụng không tải hoặc gửi tệp đi nơi khác.</p>
+      </section>
+
+      <section id="panel-history" class="panel">
+        <div class="dashboard-heading"><div><p class="eyebrow" data-i18n="yourRecords">DỮ LIỆU TRÊN THIẾT BỊ</p><h1 data-i18n="historyTitle">Lịch sử thời tiết</h1><p class="muted" data-i18n="historySub">Các lần ghi nhận nhiệt độ tại địa điểm đã chọn</p></div><div class="heading-actions"><button id="exportCsvButton" class="secondary-button">↓ CSV</button><button id="exportPdfButton" class="secondary-button">↓ PDF</button></div></div>
+        <div id="historyChart" class="history-card"></div><div id="historyList" class="history-list"></div>
+      </section>
+
+      <section id="panel-settings" class="panel">
+        <div class="dashboard-heading"><div><p class="eyebrow" data-i18n="preferences">CÁ NHÂN HÓA</p><h1 data-i18n="settingsTitle">Cài đặt</h1><p class="muted" data-i18n="settingsSub">Điều chỉnh trải nghiệm theo ý bạn</p></div></div>
+        <div class="settings-card">
+          <div class="setting-row"><div><strong data-i18n="temperatureUnit">Đơn vị nhiệt độ</strong><small data-i18n="temperatureUnitSub">Celsius hoặc Fahrenheit</small></div><select id="temperatureUnit"><option value="celsius">°C Celsius</option><option value="fahrenheit">°F Fahrenheit</option></select></div>
+          <div class="setting-row"><div><strong data-i18n="windUnit">Đơn vị tốc độ gió</strong><small data-i18n="windUnitSub">Kilômét hoặc mét mỗi giờ</small></div><select id="windUnit"><option value="kmh">km/h</option><option value="ms">m/s</option></select></div>
+          <div class="setting-row"><div><strong data-i18n="precipitationUnit">Đơn vị lượng mưa</strong><small data-i18n="precipitationUnitSub">Milimét hoặc inch</small></div><select id="precipitationUnit"><option value="mm">mm</option><option value="inch">in</option></select></div>
+          <div class="setting-row"><div><strong data-i18n="themeSetting">Giao diện</strong><small data-i18n="themeSettingSub">Tự đổi màu theo thời tiết hiện tại</small></div><select id="themeMode"><option value="auto" data-i18n="themeAuto">Tự động theo thời tiết</option><option value="dark" data-i18n="themeDark">Tối</option><option value="light" data-i18n="themeLight">Sáng</option></select></div>
+          <div class="setting-row"><div><strong data-i18n="language">Ngôn ngữ</strong><small data-i18n="languageSub">Ngôn ngữ giao diện</small></div><select id="language"><option value="vi">Tiếng Việt</option><option value="en">English</option></select></div>
+          <div class="setting-row"><div><strong data-i18n="alerts">Cảnh báo thời tiết</strong><small data-i18n="alertsSub">Thông báo trên desktop khi thời tiết nguy hiểm</small></div><label class="switch"><input id="alertsEnabled" type="checkbox" checked><span></span></label></div>
+          <div class="setting-row"><div><strong data-i18n="autoLocation">Tự định vị khi mở app</strong><small data-i18n="autoLocationSub">Chỉ dùng vị trí nếu bạn đồng ý; tọa độ không được lưu gửi lên máy chủ.</small></div><label class="switch"><input id="autoLocation" type="checkbox"><span></span></label></div>
+          <div class="setting-row"><div><strong data-i18n="startup">Khởi động cùng Windows</strong><small data-i18n="startupSub">Mở ứng dụng khi đăng nhập Windows</small></div><label class="switch"><input id="startupEnabled" type="checkbox"><span></span></label></div>
+          <div class="setting-row"><div><strong data-i18n="compactMode">Chế độ thu gọn</strong><small data-i18n="compactSub">Thu nhỏ cửa sổ thành mini-player/thời tiết</small></div><label class="switch"><input id="compactSetting" type="checkbox"><span></span></label></div>
+          <div class="setting-row"><div><strong data-i18n="widget">Widget desktop</strong><small data-i18n="widgetSub">Hiển thị thời tiết luôn ở trên màn hình</small></div><button id="showWidgetButton" class="secondary-button" data-i18n="showWidget">Mở widget</button></div>
+          <div class="setting-row"><div><strong data-i18n="reminders">Nhắc nhở thông minh</strong><small id="reminderText">Đang kiểm tra thời tiết…</small></div><span class="reminder-icon">☂</span></div>
+          <div class="setting-row"><div><strong data-i18n="shortcuts">Phím tắt toàn hệ thống</strong><small>Ctrl + Alt + Space: phát / tạm dừng nhạc<br>Ctrl + Alt + R: tải lại thời tiết</small></div><span class="shortcut-chip">⌘</span></div>
+          <div class="setting-row"><div><strong data-i18n="privacyTitle">Quyền riêng tư</strong><small data-i18n="privacySub">Không có tài khoản, quảng cáo hay thu thập dữ liệu. Lịch sử, cài đặt và địa điểm chỉ lưu trên thiết bị này.</small></div><span class="privacy-shield">✓</span></div>
+        </div>
+        <div class="settings-footer">Dự báo thời tiết · <span id="appVersion">v1.0.0</span> · <button id="checkUpdatesButton" class="text-button" data-i18n="checkUpdates">Kiểm tra cập nhật</button></div>
+      </section>
+
+      <footer class="app-footer"><span>Open-Meteo · <span data-i18n="footerCredits">Dữ liệu thời tiết miễn phí</span></span><span id="lastUpdated">--</span></footer>
+    </main>
+
+    <div id="locationDialog" class="modal-backdrop hidden">
+      <div class="location-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button id="closeModalButton" class="modal-close" aria-label="Đóng">×</button><span class="modal-icon">⌖</span><h2 id="modalTitle">Thêm địa điểm</h2><p>Đặt tên để dễ nhận biết địa điểm đã lưu.</p><input id="locationNickname" maxlength="40" placeholder="Nhà, cơ quan, trường học…"><label class="favorite-label"><input id="locationFavorite" type="checkbox"> Đánh dấu yêu thích</label><div class="modal-actions"><button id="cancelLocationButton" class="secondary-button">Hủy</button><button id="saveLocationButton" class="primary-button">Lưu địa điểm</button></div></div>
+    </div>
+  </div>
+</body>
+</html>

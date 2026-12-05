@@ -1,0 +1,10 @@
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; background: #0c111b; color: #eef3fb; font-family: "Segoe UI", sans-serif; }
+.splash { height: 100%; display: flex; align-items: center; flex-direction: column; justify-content: center; border: 1px solid #29364a; background: radial-gradient(ellipse at 50% 5%, #1b2a3e, #0c111b 70%); }
+.icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; background: linear-gradient(145deg,#ffd27b,#f89b62); color: #242333; font-size: 30px; }
+h1 { margin: 14px 0 4px; font-size: 18px; letter-spacing: -.4px; }
+p { margin: 0; color: #92a0b2; font-size: 10px; }
+.progress { width: 170px; height: 3px; margin-top: 21px; overflow: hidden; border-radius: 4px; background: #263345; }
+.progress i { display: block; width: 45%; height: 100%; border-radius: inherit; background: #7aaaff; animation: move 1.4s ease-in-out infinite alternate; }
+small { margin-top: 8px; color: #728196; font-size: 9px; }
+@keyframes move { from { transform: translateX(-80%); } to { transform: translateX(210%); } }

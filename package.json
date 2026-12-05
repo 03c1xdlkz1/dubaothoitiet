@@ -1,0 +1,67 @@
+{
+  "name": "du-bao-thoi-tiet",
+  "version": "1.0.0",
+  "description": "Ứng dụng thời tiết desktop cho Windows",
+  "main": "src/main.js",
+  "author": "dubaothoitiet",
+  "license": "MIT",
+  "scripts": {
+    "prestart": "npm run icons",
+    "start": "electron .",
+    "icons": "node scripts/generate-icon.js",
+    "dist": "npm run icons && electron-builder --win nsis",
+    "dist:win:dir": "npm run icons && electron-builder --win --dir",
+    "dist:dir": "npm run icons && electron-builder --dir",
+    "publish": "npm run icons && electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "tar": "^8.1.3"
+  },
+  "build": {
+    "appId": "vn.dubaothoitiet.desktop",
+    "productName": "Dự báo thời tiết",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.ico",
+      "assets/icon.svg",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Dự báo thời tiết",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "03c1xdlkz1",
+        "repo": "dubaothoitiet"
+      }
+    ]
+  }
+}
