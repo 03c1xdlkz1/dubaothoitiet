@@ -9,7 +9,7 @@
     "prestart": "npm run icons",
     "start": "electron .",
     "icons": "node scripts/generate-icon.js",
-    "dist": "npm run icons && electron-builder --win nsis",
+    "dist": "npm run icons && electron-builder --win nsis --publish never",
     "dist:win:dir": "npm run icons && electron-builder --win --dir",
     "dist:dir": "npm run icons && electron-builder --dir",
     "publish": "npm run icons && electron-builder --win nsis --publish always"
